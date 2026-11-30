@@ -1,8 +1,7 @@
 {
-  "id": "0ebcf9b3-d17c-484e-a4ef-4ca5df48a28c",
   "capabilityClass": "DeploymentCapability",
   "name": "CODESYS",
-  "logo": "mdi-cube",
+  "logo": "mdi-deployed-cube",
   "type": [
     "SETUP",
     "DEPLOY"
@@ -10,36 +9,48 @@
   "connection": "tcp",
   "actions": {
     "DEPLOY": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "DEPLOY",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
+      "ref": "main",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
       "playbook": "deploy.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     },
     "UNINSTALL": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
+      "ref": "main",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
       "playbook": "uninstall.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     },
     "INSTALL": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
+      "ref": "main",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
       "playbook": "install.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     },
     "UNDEPLOY": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "UNDEPLOY",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
+      "ref": "main",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
       "playbook": "undeploy.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     }
   },
   "supportedDeploymentTypes": [

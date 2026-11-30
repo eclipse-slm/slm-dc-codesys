@@ -1,13 +1,4 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
-  gather_facts: no
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
-
 - name: "Setup CODESYS for Linux"
   hosts: ssh
   gather_facts: yes
