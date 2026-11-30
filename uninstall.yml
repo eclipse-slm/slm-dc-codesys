@@ -7,18 +7,33 @@
   tasks:
     - name: Stop Laufzeitsystem
       command: /etc/init.d/codesyscontrol stop
+      failed_when: false
+      changed_when: false
 
     - name: Stop Codemeter
       command: service codemeter stop
+      failed_when: false
+      changed_when: false
 
     - name: Stop Edge Gateway
       command: service codesysedge stop
+      failed_when: false
+      changed_when: false
 
     - name: Uninstall Control
-      command: dpkg -r codesyscontrol
+      ansible.builtin.apt:
+        name: codesyscontrol
+        state: absent
+        purge: true
 
     - name: Uninstall Codemeter
-      command: dpkg -r codemeter
+      ansible.builtin.apt:
+        name: codemeter-lite
+        state: absent
+        purge: true
 
-    - name: Uninstall Edge
-      command: dpkg -r edge
+    - name: Uninstall Edge Gateway
+      ansible.builtin.apt:
+        name: codesysedge
+        state: absent
+        purge: true
