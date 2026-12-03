@@ -1,13 +1,4 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
-  gather_facts: no
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
-
 - name: "Uninstall Codesys"
   hosts: ssh
   gather_facts: yes
@@ -16,18 +7,33 @@
   tasks:
     - name: Stop Laufzeitsystem
       command: /etc/init.d/codesyscontrol stop
+      failed_when: false
+      changed_when: false
 
     - name: Stop Codemeter
       command: service codemeter stop
+      failed_when: false
+      changed_when: false
 
     - name: Stop Edge Gateway
       command: service codesysedge stop
+      failed_when: false
+      changed_when: false
 
     - name: Uninstall Control
-      command: dpkg -r codesyscontrol
+      ansible.builtin.apt:
+        name: codesyscontrol
+        state: absent
+        purge: true
 
     - name: Uninstall Codemeter
-      command: dpkg -r codemeter
+      ansible.builtin.apt:
+        name: codemeter-lite
+        state: absent
+        purge: true
 
-    - name: Uninstall Edge
-      command: dpkg -r edge
+    - name: Uninstall Edge Gateway
+      ansible.builtin.apt:
+        name: codesysedge
+        state: absent
+        purge: true

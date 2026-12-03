@@ -1,72 +1,64 @@
 ---
-- name: "Create inventory with target host(s)"
+# Contract: ansible_service (see docs/development/playbook-migration.md of the SLM)
+#   slm_secrets.params.application_url   short-lived pre-signed URL of the application (secretVar of the caller)
+- name: "Check required variables"
   hosts: localhost
   connection: local
-  gather_facts: no
+  gather_facts: false
   tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
+    - name: "Check required variables"
+      ansible.builtin.assert:
+        that: slm_secrets.params.application_url is defined
+        fail_msg: "Missing secret variable 'application_url': pre-signed URL of the application"
+      no_log: true
 
 - name: "Deploy Boot-Application for CODESYS for Linux"
   hosts: ssh
-  gather_facts: yes
-  become: yes
+  gather_facts: true
+  become: true
   tasks:
-    - name: Set Minio Facts
-      set_fact:
-          minio_url: "{{ lookup('env', 'MINIO_URL') }}"
-          minio_access_key: "{{ lookup('env', 'MINIO_ACCESS_KEY') }}"
-          minio_secret_key: "{{ lookup('env', 'MINIO_SECRET_KEY') }}"
-    - name: Add the required config file
-      ini_file:
+    - name: Add the section of the application config
+      ansible.builtin.lineinfile:
         path: /etc/CODESYSControl_User.cfg
-        section: CmpApp
-        option: Application.1
-        value: Name
+        regexp: '^\[CmpApp\]'
+        line: '[CmpApp]'
+        create: true
+        mode: '0644'
         backup: true
-    - name: Install required packages
-      ansible.builtin.apt:
-        name: "{{ item }}"
-        state: present
-      loop:
-        - "python3-pip"
-    - name: Install botocore, boto3 python package
-      ansible.builtin.pip:
-        name:
-          - botocore
-          - boto3
 
-    - name: Simple GET operation
-      amazon.aws.s3_object:
-        endpoint_url: "{{ minio_url }}"
-        aws_access_key_id: "{{ minio_access_key }}"
-        aws_secret_access_key: "{{ minio_secret_key }}"
-        bucket: slm
-        object: "{{ application_path }}"
+    - name: Add the required config entry
+      ansible.builtin.lineinfile:
+        path: /etc/CODESYSControl_User.cfg
+        regexp: '^Application\.1\s*='
+        insertafter: '^\[CmpApp\]'
+        line: 'Application.1 = Name'
+        mode: '0644'
+
+    - name: Download the application
+      ansible.builtin.get_url:
+        url: "{{ slm_secrets.params.application_url }}"
         dest: /tmp/application.zip
-        mode: get
-      delegate_to: localhost
+        mode: '0600'
+        force: true
+      no_log: true
 
-    - name: Copy
-      copy:
-        src: /tmp/application.zip
-        dest: /tmp/application.zip
-
-    - name: Create a directory if it does not exist
-      ansible.builtin.file:
-        path: /var/opt/codesys/PlcLogic
-        state: directory
-        mode: '0755'
-    - name: Create a directory if it does not exist
+    - name: Create the application directory
       ansible.builtin.file:
         path: /var/opt/codesys/PlcLogic/MyApplication
         state: directory
         mode: '0755'
+
     - name: Unarchive Application
       ansible.builtin.unarchive:
         src: /tmp/application.zip
         dest: /var/opt/codesys/PlcLogic/MyApplication
-        remote_src: yes
+        remote_src: true
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: /tmp/application.zip
+        state: absent
+
     - name: Restart Laufzeitsystem
-      command: /etc/init.d/codesyscontrol restart
+      ansible.builtin.command: /etc/init.d/codesyscontrol restart
+      changed_when: true

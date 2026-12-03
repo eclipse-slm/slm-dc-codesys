@@ -1,0 +1,4 @@
+---
+# Source of truth for the image ghcr.io/eclipse-slm/ansible-ee-codesys (SLM: ansible_service/ee/capabilities/codesys).
+# The playbooks use builtin modules only. Nothing is installed at job start.
+collections: []
