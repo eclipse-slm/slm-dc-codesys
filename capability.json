@@ -2,6 +2,7 @@
   "capabilityClass": "DeploymentCapability",
   "name": "CODESYS",
   "logo": "mdi-deployed-cube",
+  "playbookContract": "1.0",
   "type": [
     "SETUP",
     "DEPLOY"
@@ -11,8 +12,6 @@
     "DEPLOY": {
       "actionClass": "AnsibleAction",
       "actionType": "DEPLOY",
-      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "1.1.0",
       "playbook": "deploy.yml",
       "connectionTypes": [
         "ssh"
@@ -21,8 +20,6 @@
     "UNINSTALL": {
       "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
-      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "1.1.0",
       "playbook": "uninstall.yml",
       "connectionTypes": [
         "ssh"
@@ -31,8 +28,6 @@
     "INSTALL": {
       "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
-      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "1.1.0",
       "playbook": "install.yml",
       "connectionTypes": [
         "ssh"
@@ -41,8 +36,6 @@
     "UNDEPLOY": {
       "actionClass": "AnsibleAction",
       "actionType": "UNDEPLOY",
-      "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "1.1.0",
       "playbook": "undeploy.yml",
       "connectionTypes": [
         "ssh"
