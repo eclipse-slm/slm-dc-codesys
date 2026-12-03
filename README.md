@@ -72,7 +72,7 @@ playbooks in its default execution environment image:
 ```bash
 docker run --rm -v "$PWD:/runner/project" -w /runner/project \
   -v ~/.ssh:/home/runner/.ssh:ro \
-  ghcr.io/eclipse-slm/ansible-ee-base:latest \
+  ghcr.io/eclipse-slm/ansible-ee-base:1.0.0 \
   ansible-playbook -i inventory.yml deploy.yml -e @vars.yml
 ```
 
@@ -82,7 +82,7 @@ The image runs as user `1000:0` with home `/home/runner`; the mounted SSH key mu
 ## Execution environment
 
 This capability needs no additional collections, roles or Python packages and runs in the default execution environment
-of the SLM (`ghcr.io/eclipse-slm/ansible-ee-base`), so `capability.json` sets no `image`. To bring an own one, add a
+of the SLM (`ghcr.io/eclipse-slm/ansible-ee-base:1.0.0`), so `capability.json` sets no `image`. To bring an own one, add a
 directory `execution-environment/` and the workflow `.github/workflows/build-execution-environment.yml` and reference the
 image in `capability.json` as `ghcr.io/eclipse-slm/ansible-ee-<name>:${capability.version}` (see the playbook
 migration guide of the SLM, `docs/development/playbook-migration.md`).
