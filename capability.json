@@ -12,8 +12,7 @@
       "actionClass": "AnsibleAction",
       "actionType": "DEPLOY",
       "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "main",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
+      "ref": "1.1.0",
       "playbook": "deploy.yml",
       "connectionTypes": [
         "ssh"
@@ -23,8 +22,7 @@
       "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
       "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "main",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
+      "ref": "1.1.0",
       "playbook": "uninstall.yml",
       "connectionTypes": [
         "ssh"
@@ -34,8 +32,7 @@
       "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
       "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "main",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
+      "ref": "1.1.0",
       "playbook": "install.yml",
       "connectionTypes": [
         "ssh"
@@ -45,8 +42,7 @@
       "actionClass": "AnsibleAction",
       "actionType": "UNDEPLOY",
       "repo": "https://github.com/eclipse-slm/slm-dc-codesys",
-      "ref": "main",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-codesys:${slm.version}",
+      "ref": "1.1.0",
       "playbook": "undeploy.yml",
       "connectionTypes": [
         "ssh"
