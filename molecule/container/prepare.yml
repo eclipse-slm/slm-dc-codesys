@@ -1,0 +1,40 @@
+---
+# Makes the minimal container look like a typical server: the package lists are present (install.yml installs unzip
+# without updating them) and the libraries the CODESYS packages depend on are installed (install.yml installs the
+# packages with dpkg -i, which does not resolve dependencies) and /.dockerenv is removed: the maintainer scripts of the
+# CODESYS packages skip the installation of their init scripts (update-rc.d) when they detect a container. Then creates the dummy application archive deploy.yml downloads
+# (slm_secrets.params.application_url in extra-vars.yml).
+- name: Prepare
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Remove the container marker /.dockerenv
+      ansible.builtin.file:
+        path: /.dockerenv
+        state: absent
+
+    - name: Update the package lists and install the dependencies of codemeter-lite
+      ansible.builtin.apt:
+        name:
+          - libusb-1.0-0
+          - procps
+        update_cache: true
+
+    - name: Create the directory of the dummy application
+      ansible.builtin.file:
+        path: /var/tmp/molecule-application
+        state: directory
+        mode: "0755"
+
+    - name: Create the content of the dummy application
+      ansible.builtin.copy:
+        dest: /var/tmp/molecule-application/Application.app
+        content: "molecule test application\n"
+        mode: "0644"
+
+    - name: Create the application archive
+      ansible.builtin.command:
+        cmd: python3 -m zipfile -c /var/tmp/molecule-application.zip Application.app
+        chdir: /var/tmp/molecule-application
+        creates: /var/tmp/molecule-application.zip

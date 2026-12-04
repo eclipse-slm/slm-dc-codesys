@@ -1,0 +1,30 @@
+# Molecule container tests (molecule/container) with the shared workflow of Eclipse SLM: the capability has no own
+# execution environment, so the test image is the molecule variant of the default image of the SLM (ee-image); runs
+# install -> verify -> deploy -> verify -> undeploy -> verify -> uninstall -> verify in a privileged systemd container
+# per platform (Debian family only: the playbooks use apt/dpkg; see the test matrix in README.md).
+name: Molecule container tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # weekly (Monday 04:17 UTC): detects breakage caused by updated distribution images or packages
+    - cron: '17 4 * * 1'
+
+jobs:
+  molecule:
+    uses: eclipse-slm/slm/.github/workflows/molecule-container-test.yml@feature/molecule-test-default-ee
+    with:
+      # the default image of the ansible_service (ansible-service.jobs.default-image), see README.md
+      ee-image: ghcr.io/eclipse-slm/ansible-ee-base:1.0.0
+      scenario: container
+      platforms: >-
+        [{"name": "ubuntu2204", "image": "ubuntu:22.04"},
+         {"name": "ubuntu2404", "image": "ubuntu:24.04"},
+         {"name": "ubuntu2604", "image": "ubuntu:26.04"},
+         {"name": "debian12", "image": "debian:12"},
+         {"name": "debian13", "image": "debian:13"}]
+    permissions:
+      contents: read

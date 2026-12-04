@@ -1,0 +1,86 @@
+---
+# Runs deploy.yml with the dummy application of prepare.yml, undeploy.yml and uninstall.yml (the DEPLOY, UNDEPLOY and
+# UNINSTALL actions) and verifies the state after each of them.
+- name: Deploy
+  ansible.builtin.import_playbook: ../../deploy.yml
+
+- name: Verify deploy
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the application
+      ansible.builtin.slurp:
+        src: /var/opt/codesys/PlcLogic/MyApplication/Application.app
+      register: application
+
+    - name: The application is extracted
+      ansible.builtin.assert:
+        that: application.content | b64decode == "molecule test application\n"
+
+    - name: Read the runtime configuration
+      ansible.builtin.slurp:
+        src: /etc/CODESYSControl_User.cfg
+      register: user_cfg
+
+    - name: The application is registered in the runtime configuration
+      ansible.builtin.assert:
+        that: (user_cfg.content | b64decode) is search('\[CmpApp\]\s*\nApplication\.1 = Name', multiline=true)
+        fail_msg: "{{ user_cfg.content | b64decode }}"
+
+    - name: The downloaded archive is removed
+      ansible.builtin.stat:
+        path: /tmp/application.zip
+      register: archive
+      failed_when: archive.stat.exists
+
+    - name: The restarted runtime listens again
+      ansible.builtin.wait_for:
+        port: 11740
+        timeout: 60
+
+- name: Undeploy
+  ansible.builtin.import_playbook: ../../undeploy.yml
+
+- name: Verify undeploy
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the application directory
+      ansible.builtin.stat:
+        path: /var/opt/codesys/PlcLogic/MyApplication
+      register: application_dir
+
+    - name: The application is deleted
+      ansible.builtin.assert:
+        that: not application_dir.stat.exists
+
+    - name: The runtime is stopped
+      ansible.builtin.wait_for:
+        port: 11740
+        state: stopped
+        timeout: 60
+
+- name: Uninstall
+  ansible.builtin.import_playbook: ../../uninstall.yml
+
+- name: Verify uninstall
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: The packages are removed
+      ansible.builtin.assert:
+        that: ansible_facts.packages.keys() | intersect(['codemeter-lite', 'codesyscontrol', 'codesysedge']) | length == 0
+        fail_msg: "{{ ansible_facts.packages.keys() | intersect(['codemeter-lite', 'codesyscontrol', 'codesysedge']) }}"
+
+    - name: Edge Gateway (1217) and CodeMeter (22350) are stopped
+      ansible.builtin.wait_for:
+        port: "{{ item }}"
+        state: stopped
+        timeout: 60
+      loop: [1217, 22350]
