@@ -87,13 +87,68 @@ directory `execution-environment/` and the workflow `.github/workflows/build-exe
 image in `capability.json` as `ghcr.io/eclipse-slm/ansible-ee-<name>:${capability.version}` (see the playbook
 migration guide of the SLM, `docs/development/playbook-migration.md`).
 
+## Tests
+
+The playbooks are tested with molecule **in the execution environment the SLM runs them in**. This capability has no
+own execution environment, so the test image is the molecule variant of the default image of the SLM
+(`ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` plus molecule, built by the shared workflow from its input `ee-image`).
+
+**Container tests** (scenario `molecule/container`, workflow `.github/workflows/molecule.yml` with the shared workflow
+`molecule-container-test.yml` of Eclipse SLM): on every pull request, on pushes to `main`, weekly (Monday 04:17 UTC,
+to detect breakage from updated distribution images) and manually. One job per platform builds a privileged container
+with systemd from the official distribution image and runs
+
+1. `install.yml` (the `INSTALL` action) and verify: CodeMeter, `codesyscontrol` and `codesysedge` 4.10.0.0 installed,
+   the runtime (port 11740), the Edge Gateway (1217) and CodeMeter (22350) listen,
+2. `deploy.yml` (the `DEPLOY` action) with a dummy application archive (`file://` URL as
+   `slm_secrets.params.application_url`, `molecule/container/extra-vars.yml`) and verify: application extracted to
+   `/var/opt/codesys/PlcLogic/MyApplication`, registered in `/etc/CODESYSControl_User.cfg`, archive removed, runtime
+   restarted,
+3. `undeploy.yml` (the `UNDEPLOY` action) and verify: application deleted, runtime stopped,
+4. `uninstall.yml` (the `UNINSTALL` action) and verify: packages removed, Edge Gateway and CodeMeter stopped.
+
+The dummy application is not a real CODESYS boot application, so the test covers the playbooks, not the execution
+of a PLC program. `molecule/container/prepare.yml` makes the minimal container look like a typical server: package
+lists present, `libusb-1.0-0` and `procps` installed (`install.yml` installs the packages with `dpkg -i`, which does
+not resolve dependencies), and `/.dockerenv` removed (the maintainer scripts of the CODESYS packages do not register
+their init scripts when they detect a container). Run it locally (Docker on a cgroup v2 host, the repository writable
+for uid 1000; build the test image as in the shared workflow, `ansible_service/ee/molecule/` of eclipse-slm/slm):
+
+```bash
+docker build --build-arg EE_IMAGE=ghcr.io/eclipse-slm/ansible-ee-base:1.0.0 -t ansible-ee-base-molecule \
+  <eclipse-slm/slm checkout>/ansible_service/ee/molecule
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)" \
+  -v "$PWD:$PWD" -w "$PWD" -e MOLECULE_IMAGE=debian:13 -e MOLECULE_PLATFORM_NAME=debian13 \
+  ansible-ee-base-molecule molecule test -s container
+```
+
+Containers share the kernel of the runner. Approach and limits: `ansible_service/ee/README.md` (section *Molecule
+tests*) in [eclipse-slm/slm](https://github.com/eclipse-slm/slm).
+
+### Test matrix
+
+| Operating system | GitHub Actions (containers) | Jenkins (VMs) |
+|---|---|---|
+| Ubuntu 26.04 | ✓ `ubuntu:26.04` | – |
+| Ubuntu 24.04 | ✓ `ubuntu:24.04` | – |
+| Ubuntu 22.04 | ✓ `ubuntu:22.04` | – |
+| Ubuntu 20.04, 18.04 | – (end of life, systemd not reliable in containers on cgroup v2) | – |
+| Debian 13 | ✓ `debian:13` | – |
+| Debian 12 | ✓ `debian:12` | – |
+| Debian 11 | – (end of life, systemd not reliable in containers on cgroup v2) | – |
+| RHEL family (CentOS, AlmaLinux) | – (not supported: the playbooks use apt/dpkg) | – |
+| Windows | – (not supported by the capability) | – |
+
+This repository has no `Jenkinsfile`, so there are no VM tests. Only `amd64` is tested.
+
 ## Compatibility
 
-| SLM version | capability version | playbook contract | notes |
-|---|---|---|---|
-| 1.3.0 | – | – | not shipped |
-| 1.4.0 | 1.0.0 | – | executed by AWX; shipped as branch `main`, now tagged `1.0.0` |
-| 1.5.0 | 1.1.0 | 1.0 | executed by the `ansible_service` |
+| SLM version | capability version | playbook contract | notes | automated tests |
+|---|---|---|---|---|
+| 1.3.0 | – | – | not shipped | – |
+| 1.4.0 | 1.0.0 | – | executed by AWX; shipped as branch `main`, now tagged `1.0.0` | – |
+| 1.5.0 | 1.1.0 | 1.0 | executed by the `ansible_service` | – |
+| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service` | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13 (see [Test matrix](#test-matrix)) |
 
 From SLM 1.5.0 on, compatibility follows the playbook contract (`playbookContract` in `capability.json`): the major
 version must equal the SLM's and the minor version must not be greater than the SLM's; the SLM rejects incompatible
