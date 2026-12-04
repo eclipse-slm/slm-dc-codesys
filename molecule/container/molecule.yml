@@ -1,0 +1,56 @@
+---
+# Container scenario: runs install.yml, verifies the CODESYS runtime, deploys and undeploys a dummy boot application
+# with deploy.yml / undeploy.yml, runs uninstall.yml and verifies the removal, in a privileged systemd container of one
+# distribution. The distribution is selected with environment variables (default Ubuntu 24.04), e.g.
+#   MOLECULE_IMAGE=debian:13 MOLECULE_PLATFORM_NAME=debian13 molecule test -s container
+# The capability has no own execution environment: the SLM runs it in its default image
+# ghcr.io/eclipse-slm/ansible-ee-base:1.0.0, so the test runs in the test variant of that image (input ee-image of the
+# shared workflow); nothing is installed at test time. CI: .github/workflows/molecule.yml. Based on the template in
+# eclipse-slm/slm ansible_service/ee/molecule/scenario/.
+dependency:
+  name: galaxy
+  enabled: false
+
+driver:
+  name: docker
+
+platforms:
+  - name: "${MOLECULE_PLATFORM_NAME:-ubuntu2404}"
+    image: "${MOLECULE_IMAGE:-ubuntu:24.04}"
+    dockerfile: Dockerfile.j2
+    pre_build_image: false
+    # systemd as PID 1 on cgroup v2: privileged, host cgroup namespace, writable cgroup filesystem
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /tmp
+    override_command: false
+    groups:
+      - ssh
+
+ansible:
+  env:
+    ANSIBLE_FORCE_COLOR: "1"
+  executor:
+    args:
+      # extra vars as the SLM passes them (slm_secrets.params.application_url of deploy.yml)
+      ansible_playbook:
+        - -e
+        - "@${MOLECULE_SCENARIO_DIRECTORY}/extra-vars.yml"
+  playbooks:
+    converge: ../../install.yml
+    side_effect: side_effect.yml
+
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - verify
+    - side_effect
+    - destroy

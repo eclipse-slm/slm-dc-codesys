@@ -1,0 +1,6 @@
+---
+# Extra vars of the test jobs, as the SLM passes them: deploy.yml downloads the application archive from
+# slm_secrets.params.application_url (in the SLM a short-lived pre-signed URL; here a file prepare.yml created).
+slm_secrets:
+  params:
+    application_url: file:///var/tmp/molecule-application.zip

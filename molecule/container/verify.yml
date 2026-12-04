@@ -1,0 +1,23 @@
+---
+# After install.yml: the packages are installed, CodeMeter, the CODESYS runtime and the Edge Gateway run and listen on
+# their ports.
+- name: Verify install
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: CodeMeter, CODESYS Control and Edge Gateway 4.10.0.0 are installed
+      ansible.builtin.assert:
+        that:
+          - "'codemeter-lite' in ansible_facts.packages"
+          - ansible_facts.packages['codesyscontrol'][0].version == '4.10.0.0'
+          - ansible_facts.packages['codesysedge'][0].version == '4.10.0.0'
+
+    - name: CODESYS runtime (11740), Edge Gateway (1217) and CodeMeter (22350) listen
+      ansible.builtin.wait_for:
+        port: "{{ item }}"
+        timeout: 60
+      loop: [11740, 1217, 22350]
