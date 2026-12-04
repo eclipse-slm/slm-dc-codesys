@@ -15,7 +15,7 @@ on:
 
 jobs:
   molecule:
-    uses: eclipse-slm/slm/.github/workflows/molecule-container-test.yml@develop
+    uses: eclipse-slm/slm-ansible-service/.github/workflows/molecule-container-test.yml@main
     with:
       # the default image of the ansible_service (ansible-service.jobs.default-image), see README.md
       ee-image: ghcr.io/eclipse-slm/ansible-ee-base:1.0.0
