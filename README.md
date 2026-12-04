@@ -112,18 +112,18 @@ of a PLC program. `molecule/container/prepare.yml` makes the minimal container l
 lists present, `libusb-1.0-0` and `procps` installed (`install.yml` installs the packages with `dpkg -i`, which does
 not resolve dependencies), and `/.dockerenv` removed (the maintainer scripts of the CODESYS packages do not register
 their init scripts when they detect a container). Run it locally (Docker on a cgroup v2 host, the repository writable
-for uid 1000; build the test image as in the shared workflow, `ansible_service/ee/molecule/` of eclipse-slm/slm):
+for uid 1000; build the test image as in the shared workflow, `ee/molecule/` of eclipse-slm/slm-ansible-service):
 
 ```bash
 docker build --build-arg EE_IMAGE=ghcr.io/eclipse-slm/ansible-ee-base:1.0.0 -t ansible-ee-base-molecule \
-  <eclipse-slm/slm checkout>/ansible_service/ee/molecule
+  <eclipse-slm/slm-ansible-service checkout>/ee/molecule
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)" \
   -v "$PWD:$PWD" -w "$PWD" -e MOLECULE_IMAGE=debian:13 -e MOLECULE_PLATFORM_NAME=debian13 \
   ansible-ee-base-molecule molecule test -s container
 ```
 
-Containers share the kernel of the runner. Approach and limits: `ansible_service/ee/README.md` (section *Molecule
-tests*) in [eclipse-slm/slm](https://github.com/eclipse-slm/slm).
+Containers share the kernel of the runner. Approach and limits: `ee/README.md` (section *Molecule
+tests*) in [eclipse-slm/slm-ansible-service](https://github.com/eclipse-slm/slm-ansible-service).
 
 ### Test matrix
 

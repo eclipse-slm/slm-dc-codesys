@@ -6,7 +6,7 @@
 # The capability has no own execution environment: the SLM runs it in its default image
 # ghcr.io/eclipse-slm/ansible-ee-base:1.0.0, so the test runs in the test variant of that image (input ee-image of the
 # shared workflow); nothing is installed at test time. CI: .github/workflows/molecule.yml. Based on the template in
-# eclipse-slm/slm ansible_service/ee/molecule/scenario/.
+# eclipse-slm/slm-ansible-service ee/molecule/scenario/.
 dependency:
   name: galaxy
   enabled: false
