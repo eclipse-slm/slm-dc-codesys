@@ -19,7 +19,7 @@ jobs:
     uses: eclipse-slm/slm-ansible-service/.github/workflows/molecule-container-test.yml@main
     with:
       # the default image of the ansible_service (ansible-service.jobs.default-image), see README.md
-      ee-image: ghcr.io/eclipse-slm/ansible-ee-base:1.0.0
+      ee-image: ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1
       scenario: container
       platforms: >-
         [{"name": "ubuntu2204", "image": "ubuntu:22.04"},
