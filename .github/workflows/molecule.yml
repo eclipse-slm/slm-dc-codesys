@@ -10,8 +10,9 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # weekly (Monday 04:17 UTC): detects breakage caused by updated distribution images or packages
-    - cron: '17 4 * * 1'
+    # weekly (Sunday 22:00 Berlin time): detects breakage caused by updated distribution images or packages
+    - cron: '0 22 * * 0'
+      timezone: Europe/Berlin
 
 jobs:
   molecule:
