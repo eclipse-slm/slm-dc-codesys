@@ -4,7 +4,7 @@
 # distribution. The distribution is selected with environment variables (default Ubuntu 24.04), e.g.
 #   MOLECULE_IMAGE=debian:13 MOLECULE_PLATFORM_NAME=debian13 molecule test -s container
 # The capability has no own execution environment: the SLM runs it in its default image
-# ghcr.io/eclipse-slm/ansible-ee-base:1.0.0, so the test runs in the test variant of that image (input ee-image of the
+# ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1, so the test runs in the test variant of that image (input ee-image of the
 # shared workflow); nothing is installed at test time. CI: .github/workflows/molecule.yml. Based on the template in
 # eclipse-slm/slm-ansible-service ee/molecule/scenario/.
 dependency:

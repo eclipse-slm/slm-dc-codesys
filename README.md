@@ -72,7 +72,7 @@ playbooks in its default execution environment image:
 ```bash
 docker run --rm -v "$PWD:/runner/project" -w /runner/project \
   -v ~/.ssh:/home/runner/.ssh:ro \
-  ghcr.io/eclipse-slm/ansible-ee-base:1.0.0 \
+  ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1 \
   ansible-playbook -i inventory.yml deploy.yml -e @vars.yml
 ```
 
@@ -82,7 +82,7 @@ The image runs as user `1000:0` with home `/home/runner`; the mounted SSH key mu
 ## Execution environment
 
 This capability needs no additional collections, roles or Python packages and runs in the default execution environment
-of the SLM (`ghcr.io/eclipse-slm/ansible-ee-base:1.0.0`), so `capability.json` sets no `image`. To bring an own one, add a
+of the SLM (`ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1`, ansible-core 2.22), so `capability.json` sets no `image`. To bring an own one, add a
 directory `execution-environment/` and the workflow `.github/workflows/build-execution-environment.yml` and reference the
 image in `capability.json` as `ghcr.io/eclipse-slm/ansible-ee-<name>:${capability.version}` (see the playbook
 migration guide of the SLM, `docs/development/playbook-migration.md`).
@@ -91,7 +91,7 @@ migration guide of the SLM, `docs/development/playbook-migration.md`).
 
 The playbooks are tested with molecule **in the execution environment the SLM runs them in**. This capability has no
 own execution environment, so the test image is the molecule variant of the default image of the SLM
-(`ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` plus molecule, built by the shared workflow from its input `ee-image`).
+(`ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1` plus molecule, built by the shared workflow from its input `ee-image`).
 
 **Container tests** (scenario `molecule/container`, workflow `.github/workflows/molecule.yml` with the shared workflow
 `molecule-container-test.yml` of Eclipse SLM): on every pull request, on pushes to `main`, weekly (Monday 04:17 UTC,
@@ -115,11 +115,11 @@ their init scripts when they detect a container). Run it locally (Docker on a cg
 for uid 1000; build the test image as in the shared workflow, `ee/molecule/` of eclipse-slm/slm-ansible-service):
 
 ```bash
-docker build --build-arg EE_IMAGE=ghcr.io/eclipse-slm/ansible-ee-base:1.0.0 -t ansible-ee-base-molecule \
+docker build --build-arg EE_IMAGE=ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1 -t ee-base-molecule \
   <eclipse-slm/slm-ansible-service checkout>/ee/molecule
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)" \
   -v "$PWD:$PWD" -w "$PWD" -e MOLECULE_IMAGE=debian:13 -e MOLECULE_PLATFORM_NAME=debian13 \
-  ansible-ee-base-molecule molecule test -s container
+  ee-base-molecule molecule test -s container
 ```
 
 Containers share the kernel of the runner. Approach and limits: `ee/README.md` (section *Molecule

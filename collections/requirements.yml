@@ -1,4 +1,4 @@
 ---
-# The playbooks use builtin modules only and run in the default execution environment ghcr.io/eclipse-slm/ansible-ee-base.
+# The playbooks use builtin modules only and run in the default execution environment ghcr.io/eclipse-slm/slm-ansible-service/ee-base.
 # Nothing is installed at job start.
 collections: []
