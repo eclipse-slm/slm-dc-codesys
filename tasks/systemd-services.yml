@@ -1,0 +1,46 @@
+---
+# Brings CODESYS services under systemd control and puts them into a state. Used by install.yml, deploy.yml and
+# undeploy.yml.
+#
+# The packages codesyscontrol and codesysedge only ship init scripts that start the process directly (no redirect to
+# systemctl), and their postinst starts it that way. systemd then does not know the process: `systemctl is-active`
+# reports inactive although it runs, and `systemctl start` only runs the init script again, which sees the PID file
+# and leaves the unmanaged process alone. So: install the native units of files/, stop the service through systemd
+# (if it manages it) and then through the init script (if it was started outside systemd; the script and the unit
+# share the PID file, so it finds the process in both cases), and start it through systemd again.
+#
+# Variables:
+#   codesys_services        list of services: codesyscontrol, codesysedge
+#   codesys_services_state  started (default; restarts a running service) or stopped
+- name: Install the systemd units
+  ansible.builtin.copy:
+    src: "{{ item }}.service"
+    dest: "/etc/systemd/system/{{ item }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ codesys_services }}"
+
+- name: Reload the systemd configuration
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Stop the services through systemd
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+  loop: "{{ codesys_services }}"
+
+- name: Stop the services through their init scripts (processes started outside systemd)
+  ansible.builtin.command: "/etc/init.d/{{ item }} stop"
+  register: codesys_init_stop
+  changed_when: "' stopped' in codesys_init_stop.stdout"
+  loop: "{{ codesys_services }}"
+
+- name: Start and enable the services through systemd
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: "{{ codesys_services }}"
+  when: codesys_services_state | default('started') == 'started'

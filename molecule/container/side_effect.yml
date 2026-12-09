@@ -39,6 +39,22 @@
         port: 11740
         timeout: 60
 
+    - name: Read the state and main PID of the runtime unit and the running runtime processes
+      ansible.builtin.shell: |
+        set -e
+        systemctl is-active codesyscontrol
+        systemctl show -p MainPID --value codesyscontrol
+        pgrep -d, -f '^/opt/codesys/bin/codesyscontrol.bin'
+      register: runtime_unit
+      changed_when: false
+
+    - name: The runtime was restarted through systemd and runs once, as the main process of its unit
+      ansible.builtin.assert:
+        that:
+          - runtime_unit.stdout_lines[0] == 'active'
+          - runtime_unit.stdout_lines[1] == runtime_unit.stdout_lines[2]
+        fail_msg: "{{ runtime_unit.stdout_lines }}"
+
 - name: Undeploy
   ansible.builtin.import_playbook: ../../undeploy.yml
 
@@ -62,6 +78,18 @@
         state: stopped
         timeout: 60
 
+    - name: Read the state of the runtime unit
+      ansible.builtin.command: systemctl is-active codesyscontrol
+      register: runtime_unit_stopped
+      changed_when: false
+      failed_when: runtime_unit_stopped.stdout != 'inactive'
+
+    - name: No runtime process is left
+      ansible.builtin.command: pgrep -f '^/opt/codesys/bin/codesyscontrol.bin'
+      register: runtime_processes
+      changed_when: false
+      failed_when: runtime_processes.rc != 1
+
 - name: Uninstall
   ansible.builtin.import_playbook: ../../uninstall.yml
 
@@ -84,3 +112,10 @@
         state: stopped
         timeout: 60
       loop: [1217, 22350]
+
+    - name: The systemd units of the runtime and the Edge Gateway are removed
+      ansible.builtin.stat:
+        path: "/etc/systemd/system/{{ item }}.service"
+      register: unit_files
+      failed_when: unit_files.stat.exists
+      loop: [codesyscontrol, codesysedge]

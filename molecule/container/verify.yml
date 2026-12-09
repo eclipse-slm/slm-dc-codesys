@@ -21,3 +21,32 @@
         port: "{{ item }}"
         timeout: 60
       loop: [11740, 1217, 22350]
+
+    - name: Read the state of the units
+      ansible.builtin.command: systemctl is-active codemeter codesyscontrol codesysedge
+      register: units_active
+      changed_when: false
+      failed_when: false
+
+    - name: CodeMeter, the runtime and the Edge Gateway are active systemd units (not started outside systemd)
+      ansible.builtin.assert:
+        that: units_active.stdout_lines == ['active', 'active', 'active']
+        fail_msg: "{{ units_active.stdout_lines }}"
+
+    - name: Read the main PIDs of the units and the running processes
+      ansible.builtin.shell: |
+        set -e
+        echo "codesyscontrol $(systemctl show -p MainPID --value codesyscontrol) $(pgrep -d, -f '^/opt/codesys/bin/codesyscontrol.bin')"
+        echo "codesysedge $(systemctl show -p MainPID --value codesysedge) $(pgrep -d, -f '^/opt/codesysedge/bin/codesysedge.bin')"
+      register: unit_pids
+      changed_when: false
+
+    - name: Exactly one process per service runs and it is the main process of its unit
+      ansible.builtin.assert:
+        that: item.split(' ')[1] == item.split(' ')[2] and item.split(' ')[1] != '0'
+        fail_msg: "service, MainPID, running PIDs: {{ item }}"
+      loop: "{{ unit_pids.stdout_lines }}"
+
+    - name: The runtime and the Edge Gateway are enabled at boot
+      ansible.builtin.command: systemctl is-enabled codesyscontrol codesysedge
+      changed_when: false

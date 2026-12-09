@@ -7,14 +7,16 @@ resource and deploys / undeploys a CODESYS boot application on it.
 
 * **Install** (`install.yml`): downloads *CODESYS Control for Linux SL 4.10.0.0* and *CODESYS Edge Gateway for Linux
   4.10.0.0* from the CODESYS store, installs the contained Debian packages (CodeMeter, `codesyscontrol`,
-  `codesysedge`) with `dpkg` and starts Edge Gateway, CodeMeter and the runtime. Requires a Debian-based Linux (apt,
-  dpkg) on a platform supported by CODESYS Control for Linux SL.
-* **Uninstall** (`uninstall.yml`): stops the services and purges the packages `codesyscontrol`, `codemeter-lite` and
-  `codesysedge`.
+  `codesysedge`) with `dpkg` and starts CodeMeter, the runtime and Edge Gateway as systemd services (see
+  [Services](#services)). Requires a Debian-based Linux (apt, dpkg, systemd) on a platform supported by CODESYS Control
+  for Linux SL.
+* **Uninstall** (`uninstall.yml`): stops and disables the services, purges the packages `codesyscontrol`,
+  `codemeter-lite` and `codesysedge` and removes the systemd units of the runtime and the Edge Gateway.
 * **Deploy** (`deploy.yml`): registers the application in `/etc/CODESYSControl_User.cfg` (section `[CmpApp]`,
   `Application.1 = Name`), downloads the application archive (zip) from `slm_secrets.params.application_url`, extracts
-  it to `/var/opt/codesys/PlcLogic/MyApplication` and restarts the runtime.
-* **Undeploy** (`undeploy.yml`): stops the runtime and deletes `/var/opt/codesys/PlcLogic/MyApplication`.
+  it to `/var/opt/codesys/PlcLogic/MyApplication` and restarts the runtime through systemd.
+* **Undeploy** (`undeploy.yml`): stops the runtime through systemd and deletes
+  `/var/opt/codesys/PlcLogic/MyApplication`.
 
 | Action | Playbook | Connection | Parameters |
 |---|---|---|---|
@@ -27,6 +29,19 @@ resource and deploys / undeploys a CODESYS boot application on it.
 passes a short-lived pre-signed URL of the uploaded application (no storage access from the playbook). `deploy.yml`
 checks it in a play on `localhost`. Supported deployment type: `CODESYS`. All playbooks target the inventory group
 `ssh`, use `become` and return no results.
+
+### Services
+
+CodeMeter ships a systemd unit. The packages `codesyscontrol` and `codesysedge` only ship init scripts
+(`/etc/init.d/codesyscontrol`, `/etc/init.d/codesysedge`) that start the process directly, without redirecting to
+`systemctl`, and their `postinst` starts it that way. systemd would not know these processes (`systemctl is-active`
+reports `inactive` although they run). So `install.yml` installs the native units `files/codesyscontrol.service` and
+`files/codesysedge.service` to `/etc/systemd/system/`. They run the same init scripts (`Type=forking`) and share their
+PID files (`/run/codesyscontrol.pid`, `/run/codesysedge.pid`), so systemd tracks the real process and restarts it on
+failure. `tasks/systemd-services.yml` (used by `install.yml`, `deploy.yml` and `undeploy.yml`) stops a service
+through systemd and then through its init script (this catches a process started outside systemd, e.g. by the
+`postinst` or by an installation of capability version 2.0.0 or older) and starts it through systemd again. Manage the
+services with `systemctl` (`systemctl status|restart codesyscontrol`), not with the init scripts.
 
 ## Usage with Eclipse SLM
 
@@ -99,13 +114,16 @@ to detect breakage from updated distribution images) and manually. One job per p
 with systemd from the official distribution image and runs
 
 1. `install.yml` (the `INSTALL` action) and verify: CodeMeter, `codesyscontrol` and `codesysedge` 4.10.0.0 installed,
-   the runtime (port 11740), the Edge Gateway (1217) and CodeMeter (22350) listen,
+   the runtime (port 11740), the Edge Gateway (1217) and CodeMeter (22350) listen, their units are active and enabled,
+   and exactly one runtime and one Edge Gateway process run, each the main process of its unit,
 2. `deploy.yml` (the `DEPLOY` action) with a dummy application archive (`file://` URL as
    `slm_secrets.params.application_url`, `molecule/container/extra-vars.yml`) and verify: application extracted to
    `/var/opt/codesys/PlcLogic/MyApplication`, registered in `/etc/CODESYSControl_User.cfg`, archive removed, runtime
-   restarted,
-3. `undeploy.yml` (the `UNDEPLOY` action) and verify: application deleted, runtime stopped,
-4. `uninstall.yml` (the `UNINSTALL` action) and verify: packages removed, Edge Gateway and CodeMeter stopped.
+   restarted through systemd (unit active, one process, the main process of the unit),
+3. `undeploy.yml` (the `UNDEPLOY` action) and verify: application deleted, runtime stopped (unit inactive, no
+   process left),
+4. `uninstall.yml` (the `UNINSTALL` action) and verify: packages removed, Edge Gateway and CodeMeter stopped, units
+   removed.
 
 The dummy application is not a real CODESYS boot application, so the test covers the playbooks, not the execution
 of a PLC program. `molecule/container/prepare.yml` makes the minimal container look like a typical server: package

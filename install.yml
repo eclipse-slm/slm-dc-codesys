@@ -41,14 +41,16 @@
     - name: Install Edge
       command: dpkg -i /tmp/edge.deb
 
-    - name: Run Edge Gateway
-      command: service codesysedge start
+    - name: Start and enable CodeMeter
+      ansible.builtin.systemd_service:
+        name: codemeter
+        state: started
+        enabled: true
 
-    - name: Run Codemeter
-      command: service codemeter start
-
-    - name: Run Laufzeitsystem
-      command: /etc/init.d/codesyscontrol start
+    - name: Bring the runtime and the Edge Gateway under systemd control
+      ansible.builtin.import_tasks: tasks/systemd-services.yml
+      vars:
+        codesys_services: [codesyscontrol, codesysedge]
 
     - name: Remove the downloaded packages
       ansible.builtin.file:
