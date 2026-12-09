@@ -4,8 +4,11 @@
   gather_facts: yes
   become: yes
   tasks:
-    - name: Stop Laufzeitsystem
-      ansible.builtin.command: /etc/init.d/codesyscontrol stop
+    - name: Stop the runtime
+      ansible.builtin.import_tasks: tasks/systemd-services.yml
+      vars:
+        codesys_services: [codesyscontrol]
+        codesys_services_state: stopped
 
     - name: Delete Application
       ansible.builtin.file:

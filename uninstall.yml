@@ -5,20 +5,18 @@
   become_user: root
   become: yes
   tasks:
-    - name: Stop Laufzeitsystem
-      command: /etc/init.d/codesyscontrol stop
-      failed_when: false
-      changed_when: false
+    - name: Read the services
+      ansible.builtin.service_facts:
 
-    - name: Stop Codemeter
-      command: service codemeter stop
-      failed_when: false
-      changed_when: false
-
-    - name: Stop Edge Gateway
-      command: service codesysedge stop
-      failed_when: false
-      changed_when: false
+    # the runtime and the Edge Gateway run under the units install.yml installs (files/); processes started outside
+    # systemd (installations before these units) are stopped by the prerm scripts of the packages
+    - name: Stop and disable the runtime, the Edge Gateway and CodeMeter
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop: [codesyscontrol, codesysedge, codemeter]
+      when: (item + '.service') in ansible_facts.services
 
     - name: Uninstall Control
       ansible.builtin.apt:
@@ -37,3 +35,13 @@
         name: codesysedge
         state: absent
         purge: true
+
+    - name: Remove the systemd units of the runtime and the Edge Gateway
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item }}.service"
+        state: absent
+      loop: [codesyscontrol, codesysedge]
+
+    - name: Reload the systemd configuration
+      ansible.builtin.systemd_service:
+        daemon_reload: true

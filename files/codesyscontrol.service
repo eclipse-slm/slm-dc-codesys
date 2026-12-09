@@ -1,0 +1,20 @@
+# Native systemd unit of the CODESYS runtime, installed by install.yml of slm-dc-codesys (eclipse-slm).
+# The package only ships the init script /etc/init.d/codesyscontrol, which starts the runtime directly (it does not
+# redirect to systemctl). This unit runs the same script, so both share the PID file /run/codesyscontrol.pid
+# (/var/run/codesyscontrol.pid in the script) and systemd tracks the real runtime process.
+[Unit]
+Description=CODESYS Control for Linux SL
+Wants=network-online.target codemeter.service
+After=network-online.target codemeter.service
+
+[Service]
+Type=forking
+PIDFile=/run/codesyscontrol.pid
+ExecStart=/etc/init.d/codesyscontrol start
+ExecStop=/etc/init.d/codesyscontrol stop
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

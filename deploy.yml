@@ -59,6 +59,7 @@
         path: /tmp/application.zip
         state: absent
 
-    - name: Restart Laufzeitsystem
-      ansible.builtin.command: /etc/init.d/codesyscontrol restart
-      changed_when: true
+    - name: Restart the runtime through systemd
+      ansible.builtin.import_tasks: tasks/systemd-services.yml
+      vars:
+        codesys_services: [codesyscontrol]

@@ -1,0 +1,20 @@
+# Native systemd unit of the CODESYS Edge Gateway, installed by install.yml of slm-dc-codesys (eclipse-slm).
+# The package only ships the init script /etc/init.d/codesysedge, which starts the gateway directly (it does not
+# redirect to systemctl). This unit runs the same script, so both share the PID file /run/codesysedge.pid
+# (/var/run/codesysedge.pid in the script) and systemd tracks the real gateway process.
+[Unit]
+Description=CODESYS Edge Gateway for Linux
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=forking
+PIDFile=/run/codesysedge.pid
+ExecStart=/etc/init.d/codesysedge start
+ExecStop=/etc/init.d/codesysedge stop
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
