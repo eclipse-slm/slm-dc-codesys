@@ -8,8 +8,10 @@ resource and deploys / undeploys a CODESYS boot application on it.
 * **Install** (`install.yml`): downloads *CODESYS Control for Linux SL 4.10.0.0* and *CODESYS Edge Gateway for Linux
   4.10.0.0* from the CODESYS store, installs the contained Debian packages (CodeMeter, `codesyscontrol`,
   `codesysedge`) with `dpkg` and starts CodeMeter, the runtime and Edge Gateway as systemd services (see
-  [Services](#services)). Requires a Debian-based Linux (apt, dpkg, systemd) on a platform supported by CODESYS Control
-  for Linux SL.
+  [Services](#services)). Requires a Debian-based Linux (apt, dpkg, systemd) on **amd64 (x86_64)**: CODESYS Control
+  for Linux SL and its CodeMeter package exist for amd64 only (ARM devices need the separate products CODESYS Control
+  for Linux ARM SL / ARM64 SL, which this capability does not install), so `install.yml` fails early on other
+  architectures. Of the Edge Gateway package, which contains one deb per platform, only the amd64 deb is installed.
 * **Uninstall** (`uninstall.yml`): stops and disables the services, purges the packages `codesyscontrol`,
   `codemeter-lite` and `codesysedge` and removes the systemd units of the runtime and the Edge Gateway.
 * **Deploy** (`deploy.yml`): registers the application in `/etc/CODESYSControl_User.cfg` (section `[CmpApp]`,
@@ -157,7 +159,8 @@ tests*) in [eclipse-slm/slm-ansible-service](https://github.com/eclipse-slm/slm-
 | RHEL family (CentOS, AlmaLinux) | – (not supported: the playbooks use apt/dpkg) | – |
 | Windows | – (not supported by the capability) | – |
 
-This repository has no `Jenkinsfile`, so there are no VM tests. Only `amd64` is tested.
+This repository has no `Jenkinsfile`, so there are no VM tests. Only `amd64` is tested (and supported, see
+[Description](#description)).
 
 ## Compatibility
 

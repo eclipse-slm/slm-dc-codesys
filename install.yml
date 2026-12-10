@@ -4,6 +4,15 @@
   gather_facts: yes
   become: yes
   tasks:
+    # CODESYS Control for Linux SL and the CodeMeter package it contains exist for amd64 only (ARM needs the separate
+    # products CODESYS Control for Linux ARM SL / ARM64 SL), so fail before downloading anything on other platforms.
+    - name: The host is amd64 (x86_64)
+      ansible.builtin.assert:
+        that: ansible_facts.architecture == 'x86_64'
+        fail_msg: >-
+          CODESYS Control for Linux SL is only available for amd64 (x86_64), this host is
+          {{ ansible_facts.architecture }}.
+
     - name: Install required packages
       ansible.builtin.apt:
         name: "{{ item }}"
@@ -24,13 +33,15 @@
         mode: '755'
 
     - name: Unarchive CODESYS Control for Linux SL File
-      shell: unzip -p /tmp/control.package '*codesyscontrol*.deb' > /tmp/codesyscontrol.deb
+      shell: unzip -p /tmp/control.package 'Delivery/linux/codesyscontrol_*_amd64.deb' > /tmp/codesyscontrol.deb
 
     - name: Unarchive CODESYS codemeter for Linux SL File
-      shell: unzip -p /tmp/control.package '*codemeter*.deb' > /tmp/codemeter.deb
+      shell: unzip -p /tmp/control.package 'Dependency/codemeter-lite_*_amd64.deb' > /tmp/codemeter.deb
 
+    # The package holds one deb per platform (edgeamd64, edgearm64, edgearmhf, edgei386, edgeplcnext): extract only the
+    # amd64 one, the debs concatenated into one file would be read by dpkg as the first archive only.
     - name: Unarchive CODESYS Edge for Linux SL File
-      shell: unzip -p /tmp/edge.package '*.deb' > /tmp/edge.deb
+      shell: unzip -p /tmp/edge.package 'Delivery/edgeamd64/codesysedge_edgeamd64_*_amd64.deb' > /tmp/edge.deb
 
     - name: Install Codemeter
       command: dpkg -i /tmp/codemeter.deb
